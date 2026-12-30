@@ -10,4 +10,4 @@
 - Started at 15 seconds and averaged ten readings each for valence and arousal per five-second clip.
 - Used a 2.5-second stride for training and a five-second stride for validation and testing to avoid overlap during evaluation.
 - Skipped nine incomplete clips and wrote each spectrogram to disk at its matching CSV row index.
-- Used ChatGPT Codex to suggest approaches, tune the code and check the results.
+I wrote the code myself, then used ChatGPT, Codex and Claude to fix bugs, fine-tune it, try different parameters and compare the results.
