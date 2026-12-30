@@ -3,7 +3,9 @@
 A system that learns how music relates to emotion, and uses that to generate short pieces of music for a requested mood. Emotion is described by two numbers: **arousal** (calm to energetic) and **valence** (sad to happy). The project has two models: one that predicts the mood of any audio clip, and one that generates new audio for a mood you choose.
 
 **Author:** Rudra (IIT Roorkee, ECE)  
-**Status:** Proposal for the initial PR. The plan below will be refined as I build.
+**Status:** The audio round trip works. I'm working on preprocessing the dataset.
+
+[Decision log](decision_log.md) · [Timeline](timeline.md)
 
 ## Scope
 
@@ -27,7 +29,7 @@ The pipeline has four stages:
 
 ### Design decisions
 
-1. **Spectrogram settings are chosen by listening.** Before any model training, I test how well real music survives a round trip (audio to mel spectrogram and back through Griffin-Lim), because generated audio can never sound better than that.
+1. **Check the round trip first.** I compared the original clips and the reconstructions by listening, measuring spectral errors and timing both decoders before choosing the settings.
 2. **Labels are averaged per clip.** DEAM's annotations are dynamic ratings over time, and I average them over each clip's time span. The first 15 seconds of each song are excluded, since the annotations there are unstable.
 3. **Splits are made by song, not by clip.** Clips from one song must never appear in both training and test data, or the scores would be inflated.
 4. **Normalization uses training-set statistics only**, and is undone before converting generated spectrograms back to audio.
@@ -41,13 +43,13 @@ The pipeline has four stages:
 | Layer | Choice | Reason |
 | --- | --- | --- |
 | Language | Python | The standard language for audio and machine-learning tools |
-| Array work | NumPy | The core of the audio pipeline; I implement the STFT myself to understand it, then check it against librosa |
-| Audio | librosa | Audio loading, mel filter banks, and Griffin-Lim; also my reference for verifying my own code |
+| Array work | NumPy and SciPy | Sparse mel filters, nonnegative least squares and batched FFTs for phase recovery |
+| Audio | librosa | Loads recordings, computes the STFT and builds the mel filter bank |
 | Data handling | pandas | DEAM's annotations are tables of ratings over time |
 | Deep learning | PyTorch | Explicit training loops suit learning how models train, and it is flexible enough for both the CNN and the VAE |
 | Training | Google Colab / Kaggle | My laptop has no usable GPU, so training runs on free cloud GPUs, with resumable checkpoints |
 | Dataset | DEAM | Music with continuous arousal and valence ratings, which matches the regression target |
-| Spectrogram to audio | Griffin-Lim | Reconstructs audio without training a separate neural vocoder |
+| Spectrogram to audio | Griffin–Lim | I implemented the phase recovery loop with NumPy and SciPy to process FFTs in batches and reduce CPU time |
 | Demo | Gradio | A quick way to build an upload-and-sliders page |
 | Fallback generator | LSTM on MIDI (EMOPIA dataset) | Easier to make sound clean if spectrogram generation turns out not to work |
 
@@ -57,11 +59,11 @@ The pipeline has four stages:
 
 Python, NumPy, and librosa basics.
 
-### Week 2: Audio DSP and preprocessing (final stage)
+### Week 2: Audio DSP and preprocessing (done)
 
 - Studied audio DSP: sampling, the Fourier transform, the STFT, spectrograms, and the mel scale (Valerio Velardo's audio series)
 - Built the audio-to-log-mel and mel-to-audio functions, and used a Griffin-Lim round trip to choose the spectrogram settings
-- Built the DEAM preprocessing pipeline: clips, averaged arousal and valence labels, splits by song, normalization, and caching (finishing the last stage)
+- Split DEAM by song, averaged arousal and valence labels for each five-second clip, and cached the log-mel spectrograms
 
 ### Week 3: Emotion prediction and generative-model foundations
 
